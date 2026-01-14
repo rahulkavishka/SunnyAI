@@ -1,0 +1,263 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    background: #2a2a2a;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    padding: 40px;
+    max-width: 600px;
+    width: 100%;
+}
+
+h1 {
+    text-align: center;
+    color: #ffffff;
+    margin-bottom: 10px;
+    font-size: 2.5em;
+}
+
+.subtitle {
+    text-align: center;
+    color: #b0b0b0;
+    margin-bottom: 30px;
+    font-size: 1.1em;
+}
+
+.mode-toggle {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.mode-btn {
+    padding: 10px 30px;
+    border: 2px solid #505050;
+    background: #3a3a3a;
+    color: #b0b0b0;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 1em;
+    transition: all 0.3s;
+}
+
+.mode-btn.active {
+    background: #505050;
+    color: #ffffff;
+    border-color: #707070;
+}
+
+.mode-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(80, 80, 80, 0.3);
+}
+
+.wake-word-section {
+    text-align: center;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #353535;
+    border-radius: 10px;
+    border: 2px dashed #505050;
+}
+
+.wake-word-section.active {
+    background: #2d4a35;
+    border-color: #48bb78;
+    animation: pulse-border 2s infinite;
+}
+
+@keyframes pulse-border {
+    0%, 100% {
+        border-color: #48bb78;
+    }
+    50% {
+        border-color: #38a169;
+    }
+}
+
+.wake-word-text {
+    font-size: 1.2em;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 5px;
+}
+
+.wake-word-section.active .wake-word-text {
+    color: #a8ffcb;
+}
+
+.wake-status {
+    font-size: 0.9em;
+    color: #909090;
+}
+
+.wake-word-section.active .wake-status {
+    color: #c0ffd8;
+}
+
+.input-section {
+    margin-bottom: 30px;
+}
+
+#textInput {
+    width: 100%;
+    padding: 15px;
+    border: 2px solid #505050;
+    background: #3a3a3a;
+    color: #ffffff;
+    border-radius: 20px;
+    font-size: 1em;
+    transition: border 0.3s;
+}
+
+#textInput:focus {
+    outline: none;
+    border-color: #707070;
+}
+
+#textInput::placeholder {
+    color: #808080;
+}
+
+.button-group {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+button {
+    padding: 15px 30px;
+    border: none;
+    border-radius: 20px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-weight: 600;
+}
+
+#getWeatherBtn {
+    background: #505050;
+    color: white;
+    flex: 1;
+}
+
+#getWeatherBtn:hover {
+    background: #606060;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(80, 80, 80, 0.4);
+}
+
+#voiceBtn {
+    background: #505050;
+    color: white;
+    flex: 1;
+}
+
+#voiceBtn:hover {
+    background: #606060;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(80, 80, 80, 0.4);
+}
+
+#voiceBtn.listening {
+    background: #c54545;
+    animation: pulse 1.5s infinite;
+}
+
+#toggleWakeWordBtn {
+    background: #434343;
+    transition: all 0.3s;
+}
+
+#toggleWakeWordBtn:hover {
+    background: #555555;
+    transform: scale(1.05);
+}
+
+.wake-word-section.active #toggleWakeWordBtn {
+    background: #48bb78;
+}
+
+.wake-word-section.active #toggleWakeWordBtn:hover {
+    background: #38a169;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+.response-section {
+    background: #353535;
+    border-radius: 10px;
+    padding: 20px;
+    min-height: 150px;
+    margin-bottom: 20px;
+}
+
+.response-title {
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 10px;
+    font-size: 1.1em;
+}
+
+#responseText {
+    color: #c0c0c0;
+    line-height: 1.6;
+    font-size: 1em;
+}
+
+.loading {
+    text-align: center;
+    color: #a0a0a0;
+    font-style: italic;
+}
+
+.error {
+    color: #ffb3b3;
+    background: #3d2828;
+    padding: 10px;
+    border-radius: 5px;
+    border-left: 4px solid #c54545;
+}
+
+.success {
+    color: #b3ffcc;
+    background: #283d2e;
+    padding: 10px;
+    border-radius: 5px;
+    border-left: 4px solid #48bb78;
+}
+
+.status {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 0.9em;
+    color: #909090;
+}
+
+.microphone-icon {
+    font-size: 1.2em;
+    margin-right: 5px;
+}

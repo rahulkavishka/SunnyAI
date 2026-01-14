@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SunnyAI - Weather Agent</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='stylesheet.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <h1>SunnyAI</h1>
+        <p class="subtitle">Your AI Weather Assistant</p>
+
+        <div class="mode-toggle">
+            <button class="mode-btn active" id="textModeBtn">Text Mode</button>
+            <button class="mode-btn" id="wakeWordModeBtn">Voice Mode</button>
+        </div>
+
+        <div class="wake-word-section" id="wakeWordSection" style="display: none;">
+            <div class="wake-word-text">Say "Hey Sunny"</div>
+            <div class="wake-status" id="wakeStatus">Click the Microphone to begin listening...</div>
+            <button id="toggleWakeWordBtn"
+                style="margin-top: 10px; padding: 20px 20px; background: #434343; color: white; border: none; border-radius: 20px; cursor: pointer; font-size: 60px;">
+                🎙️
+            </button>
+        </div>
+
+        <div class="input-section" id="textInputSection">
+            <input type="text" id="textInput" placeholder="Ask about weather... (e.g., Weather in London)">
+        </div>
+
+        <div class="button-group">
+            <button id="getWeatherBtn">Get Weather</button>
+            <button id="voiceBtn" style="display: none;">
+                <span class="microphone-icon">🎙️</span>Start Listening
+            </button>
+        </div>
+
+        <div class="response-section">
+            <div class="response-title">Response:</div>
+            <div id="responseText">Ask me about the weather in any city!</div>
+        </div>
+
+        <div class="status" id="statusText"></div>
+    </div>
+
+    <script>
+        let currentMode = 'text';
+        let isListening = false;
+        let wakeWordListening = false;
+        let isSpeaking = false; 
+        let recognition = null;
+        let ignoreAudioTimestamp = 0; // NEW: Safety timer to ignore echoes
+
+        const textModeBtn = document.getElementById('textModeBtn');
+        const wakeWordModeBtn = document.getElementById('wakeWordModeBtn');
+        const textInputSection = document.getElementById('textInputSection');
+        const getWeatherBtn = document.getElementById('getWeatherBtn');
+        const textInput = document.getElementById('textInput');
+        const responseText = document.getElementById('responseText');
+        const statusText = document.getElementById('statusText');
+        const wakeWordSection = document.getElementById('wakeWordSection');
+        const wakeStatus = document.getElementById('wakeStatus');
+        const toggleWakeWordBtn = document.getElementById('toggleWakeWordBtn');
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            wakeWordModeBtn.disabled = true;
+            wakeWordModeBtn.title = "Speech recognition not supported in this browser";
+        }
+
+        // 1. IMPROVED SPEAK FUNCTION WITH COOLDOWN
+        function speakText(text) {
+            window.speechSynthesis.cancel();
+            isSpeaking = true;
+            statusText.textContent = 'Speaking...';
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.0; 
+            utterance.pitch = 1;
+            utterance.volume = 1;
+
+            // Set voice (try female/Google US English)
+            const voices = window.speechSynthesis.getVoices();
+            const preferredVoice = voices.find(voice => voice.name.includes('Google US English')) || voices.find(voice => voice.lang.startsWith('en'));
+            if (preferredVoice) utterance.voice = preferredVoice;
+
+            utterance.onend = () => {
+                statusText.textContent = 'Done!';
+                isSpeaking = false;
+                // KEY FIX: Add a 2-second "deaf" period after speaking so it doesn't hear itself
+                ignoreAudioTimestamp = Date.now() + 2000; 
+                console.log("Cooldown: Ignoring mic for 2 seconds...");
+            };
+
+            utterance.onerror = () => {
+                isSpeaking = false;
+                ignoreAudioTimestamp = Date.now() + 1000;
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        toggleWakeWordBtn.addEventListener('click', () => {
+            if (wakeWordListening) {
+                stopWakeWordListening();
+            } else {
+                startWakeWordListening();
+            }
+        });
+
+        function startWakeWordListening() {
+            if (!SpeechRecognition) return;
+            wakeWordListening = true;
+            toggleWakeWordBtn.textContent = '⊘'; 
+            wakeWordSection.classList.add('active');
+            wakeStatus.textContent = 'Listening for "Hey Sunny"...';
+            responseText.innerHTML = '<div class="loading">👂 Listening...</div>';
+            listenForWakeWord();
+        }
+
+        function stopWakeWordListening() {
+            wakeWordListening = false;
+            toggleWakeWordBtn.textContent = '🎙️';
+            wakeWordSection.classList.remove('active');
+            wakeStatus.textContent = 'Click to start';
+            if (recognition) {
+                recognition.stop();
+                recognition = null;
+            }
+        }
+
+        // 2. IMPROVED WAKE WORD LISTENER
+        function listenForWakeWord() {
+            if (!wakeWordListening || isSpeaking) {
+                setTimeout(listenForWakeWord, 500);
+                return;
+            }
+
+            // Check Cooldown
+            if (Date.now() < ignoreAudioTimestamp) {
+                setTimeout(listenForWakeWord, 500);
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = (event) => {
+                let transcript = event.results[0][0].transcript.toLowerCase();
+                
+                // FIX: Clean punctuation so "hey, sunny." becomes "hey sunny"
+                transcript = transcript.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+                transcript = transcript.replace(/\s{2,}/g," ");
+                
+                console.log('Wake word check - Heard:', transcript);
+
+                if (isSpeaking || Date.now() < ignoreAudioTimestamp) return;
+
+                if (transcript.includes('hey sunny') || transcript.includes('hey sonny')) {
+                    if (recognition) recognition.stop();
+                    
+                    wakeStatus.textContent = '✅ Wake word detected!';
+                    speakText('Yes?'); // Short response to reduce echo risk
+
+                    // Wait for the "Yes" to finish before listening for command
+                    let waitInterval = setInterval(() => {
+                        if (!isSpeaking && Date.now() > ignoreAudioTimestamp) {
+                            clearInterval(waitInterval);
+                            listenForCommand();
+                        }
+                    }, 100);
+
+                } else if (transcript.includes('exit') || transcript.includes('stop')) {
+                    speakText('Goodbye!');
+                    stopWakeWordListening();
+                } else {
+                    // Wrong word, just restart
+                    restartListener();
+                }
+            };
+
+            recognition.onerror = (e) => {
+                if (e.error !== 'no-speech' && e.error !== 'aborted') console.log('Error:', e.error);
+                restartListener();
+            };
+            
+            recognition.onend = restartListener;
+
+            try { recognition.start(); } catch (e) { restartListener(); }
+        }
+
+        function restartListener() {
+            if (wakeWordListening && !isSpeaking) {
+                // Short delay to prevent CPU flooding
+                setTimeout(() => {
+                    if (wakeWordListening && !recognition && !isSpeaking) listenForWakeWord();
+                }, 200);
+            }
+        }
+
+        // 3. COMMAND LISTENER
+        function listenForCommand() {
+            console.log('Starting command recognition...');
+            wakeStatus.textContent = '🎤 Ask me about weather...';
+            responseText.innerHTML = '<div class="success">🎤 Listening...</div>';
+
+            const cmdRec = new SpeechRecognition();
+            cmdRec.continuous = false;
+            cmdRec.lang = 'en-US';
+
+            cmdRec.onresult = async (event) => {
+                const command = event.results[0][0].transcript;
+                console.log('Command:', command);
+                wakeStatus.textContent = `Processing: "${command}"`;
+
+                // Logic to handle the command
+                if (command.toLowerCase().includes('exit')) {
+                    speakText('Goodbye!');
+                    stopWakeWordListening();
+                    return;
+                }
+
+                // Send to backend
+                try {
+                    const response = await fetch('/weather', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ query: command })
+                    });
+                    const data = await response.json();
+
+                    if (data.success) {
+                        responseText.innerHTML = `
+                            <div class="success">📍 ${data.city}</div>
+                            <div style="margin-top:10px;">${data.response}</div>`;
+                        speakText(data.response);
+                    } else {
+                        // If user just said "Vienna" without "weather", prompt them
+                        if (data.error && !command.toLowerCase().includes('weather')) {
+                             speakText("Please say weather in " + command);
+                        } else {
+                             speakText(data.error || "I didn't catch that.");
+                        }
+                        responseText.innerHTML = `<div class="error">${data.error}</div>`;
+                    }
+                } catch (e) {
+                    speakText("Connection error.");
+                }
+                
+                // Return to wake word mode after command is processed
+                // The speakText cooldown will handle the delay automatically
+                setTimeout(() => {
+                   if(wakeWordListening) listenForWakeWord();
+                }, 1000);
+            };
+
+            cmdRec.onerror = () => {
+                speakText("I didn't hear anything.");
+                setTimeout(() => { if(wakeWordListening) listenForWakeWord(); }, 1000);
+            };
+
+            cmdRec.start();
+        }
+
+        // Mode Switching UI Logic
+        textModeBtn.addEventListener('click', () => {
+            currentMode = 'text';
+            textModeBtn.classList.add('active');
+            wakeWordModeBtn.classList.remove('active');
+            textInputSection.style.display = 'block';
+            getWeatherBtn.style.display = 'block';
+            wakeWordSection.style.display = 'none';
+            stopWakeWordListening();
+        });
+
+        wakeWordModeBtn.addEventListener('click', () => {
+            currentMode = 'wakeword';
+            wakeWordModeBtn.classList.add('active');
+            textModeBtn.classList.remove('active');
+            textInputSection.style.display = 'none';
+            getWeatherBtn.style.display = 'none';
+            wakeWordSection.style.display = 'block';
+        });
+
+        getWeatherBtn.addEventListener('click', async () => {
+            const query = textInput.value.trim();
+            if (!query) return;
+            statusText.textContent = 'Processing...';
+            try {
+                const response = await fetch('/weather', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    responseText.innerHTML = `<div>${data.response}</div>`;
+                    speakText(data.response);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        });
+        
+        // Load voices
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    </script>
+</body>
+
+</html>
